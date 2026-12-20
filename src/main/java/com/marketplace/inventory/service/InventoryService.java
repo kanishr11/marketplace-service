@@ -236,6 +236,17 @@ public class InventoryService {
 				.anyMatch(r -> r.getStatus() == ReservationStatus.ACTIVE && !r.getExpiresAt().isAfter(now));
 	}
 
+	@Transactional
+	public void restockRejectedItem(UUID variantId, int qty, String reference, UUID actorUserId) {
+		if (qty <= 0) {
+			return;
+		}
+		inventoryRepository.restock(variantId, qty, Instant.now());
+		ProductVariant variantRef = variantRepository.getReferenceById(variantId);
+		User actorRef = actorUserId == null ? null : userRepository.getReferenceById(actorUserId);
+		recordMovement(variantRef, MovementType.ADJUSTMENT, qty, reference, actorRef);
+	}
+
 	private void recordMovement(ProductVariant variant, MovementType type, int change, String reference, User actor) {
 		InventoryMovement movement = new InventoryMovement();
 		movement.setVariant(variant);

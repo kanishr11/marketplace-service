@@ -59,6 +59,9 @@ public class OrderItem {
 	@Column(name = "line_total", nullable = false, precision = 12, scale = 2)
 	private BigDecimal lineTotal;
 
+	@Column(name = "refund_pending", nullable = false)
+	private boolean refundPending = false;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

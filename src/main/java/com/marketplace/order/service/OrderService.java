@@ -12,6 +12,7 @@ import com.marketplace.common.exception.ConflictException;
 import com.marketplace.common.exception.ResourceNotFoundException;
 import com.marketplace.common.security.CurrentUser;
 import com.marketplace.inventory.service.InventoryService;
+import com.marketplace.notification.service.NotificationService;
 import com.marketplace.order.dto.AddressSnapshotResponse;
 import com.marketplace.order.dto.OrderItemResponse;
 import com.marketplace.order.dto.OrderResponse;
@@ -72,6 +73,7 @@ public class OrderService {
 	private final UserRepository userRepository;
 	private final AddressService addressService;
 	private final InventoryService inventoryService;
+	private final NotificationService notificationService;
 	private final CurrentUser currentUser;
 	private final BigDecimal deliveryCharge;
 
@@ -87,6 +89,7 @@ public class OrderService {
 			UserRepository userRepository,
 			AddressService addressService,
 			InventoryService inventoryService,
+			NotificationService notificationService,
 			CurrentUser currentUser,
 			@Value("${app.checkout.delivery-charge:50.00}") BigDecimal deliveryCharge
 	) {
@@ -101,6 +104,7 @@ public class OrderService {
 		this.userRepository = userRepository;
 		this.addressService = addressService;
 		this.inventoryService = inventoryService;
+		this.notificationService = notificationService;
 		this.currentUser = currentUser;
 		this.deliveryCharge = deliveryCharge.setScale(2, RoundingMode.HALF_UP);
 	}
@@ -332,6 +336,13 @@ public class OrderService {
 						.filter(id -> id != null)
 						.toList();
 
+		List<UUID> sellerUserIds = sellerOrders.stream()
+				.map(so -> so.getSellerProfile().getUser().getId())
+				.distinct()
+				.toList();
+		UUID customerId = order.getCustomer().getId();
+		String orderNumber = order.getOrderNumber();
+
 		for (SellerOrder so : sellerOrders) {
 			so.setStatus(SellerOrderStatus.CONFIRMED);
 			sellerOrderRepository.save(so);
@@ -344,6 +355,36 @@ public class OrderService {
 		for (UUID reservationId : reservationIds) {
 			inventoryService.confirmSale(reservationId);
 		}
+
+		notificationService.notify(
+				customerId,
+				"Order confirmed",
+				"Your order " + orderNumber + " has been confirmed.",
+				"ORDER_CONFIRMED"
+		);
+		for (UUID sellerUserId : sellerUserIds) {
+			notificationService.notify(
+					sellerUserId,
+					"New order confirmed",
+					"You have a confirmed sub-order under " + orderNumber + ".",
+					"NEW_ORDER_CONFIRMED"
+			);
+		}
+	}
+
+	@Transactional(readOnly = true)
+	public Page<OrderResponse> listAdminOrders(OrderStatus status, Pageable pageable) {
+		Page<Order> page = status == null
+				? orderRepository.findAllByOrderByCreatedAtDesc(pageable)
+				: orderRepository.findByStatusOrderByCreatedAtDesc(status, pageable);
+		return page.map(this::buildOrderResponse);
+	}
+
+	@Transactional(readOnly = true)
+	public OrderResponse getAdminOrder(UUID orderId) {
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+		return buildOrderResponse(order);
 	}
 
 	@Transactional

@@ -80,4 +80,14 @@ public interface ProductInventoryRepository extends JpaRepository<ProductInvento
 			  AND pi.quantityOnHand >= :qty
 			""")
 	int confirmReservedSale(@Param("variantId") UUID variantId, @Param("qty") int qty, @Param("now") Instant now);
+
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query("""
+			UPDATE ProductInventory pi
+			SET pi.quantityOnHand = pi.quantityOnHand + :qty,
+			    pi.version = pi.version + 1,
+			    pi.updatedAt = :now
+			WHERE pi.variant.id = :variantId
+			""")
+	int restock(@Param("variantId") UUID variantId, @Param("qty") int qty, @Param("now") Instant now);
 }

@@ -18,6 +18,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
 	Page<Order> findByCustomerIdOrderByCreatedAtDesc(UUID customerId, Pageable pageable);
 
+	Page<Order> findByStatusOrderByCreatedAtDesc(OrderStatus status, Pageable pageable);
+
+	Page<Order> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
 	Optional<Order> findByIdAndCustomerId(UUID id, UUID customerId);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
