@@ -78,7 +78,9 @@ public class SecurityConfig {
 								"/api/v1/customer/addresses",
 								"/api/v1/customer/addresses/**",
 								"/api/v1/customer/wishlist",
-								"/api/v1/customer/wishlist/**"
+								"/api/v1/customer/wishlist/**",
+								"/api/v1/customer/orders",
+								"/api/v1/customer/orders/**"
 						).authenticated()
 						.requestMatchers("/api/v1/customer/**").hasRole("CUSTOMER")
 						.anyRequest().authenticated())
