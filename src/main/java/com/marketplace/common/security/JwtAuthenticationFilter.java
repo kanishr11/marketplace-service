@@ -60,6 +60,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 				return true;
 			}
 		}
+		if ("GET".equalsIgnoreCase(request.getMethod())) {
+			return PATH_MATCHER.match("/api/v1/categories/**", path)
+					|| PATH_MATCHER.match("/api/v1/brands/**", path)
+					|| PATH_MATCHER.match("/api/v1/products/**", path);
+		}
 		return false;
 	}
 

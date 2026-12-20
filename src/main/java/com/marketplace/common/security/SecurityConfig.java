@@ -2,6 +2,7 @@ package com.marketplace.common.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -61,6 +62,11 @@ public class SecurityConfig {
 								"/swagger-ui.html",
 								"/v3/api-docs/**"
 						).permitAll()
+						.requestMatchers(HttpMethod.GET,
+								"/api/v1/categories/**",
+								"/api/v1/brands/**",
+								"/api/v1/products/**"
+						).permitAll()
 						.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 						.requestMatchers(
 								"/api/v1/seller/apply",
@@ -68,6 +74,12 @@ public class SecurityConfig {
 								"/api/v1/seller/status"
 						).hasAnyRole("CUSTOMER", "SELLER")
 						.requestMatchers("/api/v1/seller/**").hasRole("SELLER")
+						.requestMatchers(
+								"/api/v1/customer/addresses",
+								"/api/v1/customer/addresses/**",
+								"/api/v1/customer/wishlist",
+								"/api/v1/customer/wishlist/**"
+						).authenticated()
 						.requestMatchers("/api/v1/customer/**").hasRole("CUSTOMER")
 						.anyRequest().authenticated())
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

@@ -37,3 +37,5 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:8081}
   storage:
     allowed-hosts: ${STORAGE_ALLOWED_HOSTS:s3.amazonaws.com,res.cloudinary.com}
+  checkout:
+    delivery-charge: ${CHECKOUT_DELIVERY_CHARGE:50.00}
