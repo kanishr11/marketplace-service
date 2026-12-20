@@ -206,6 +206,36 @@ public class InventoryService {
 		recordMovement(reservation.getVariant(), MovementType.SALE, -reservation.getQuantity(), reservation.getReference(), null);
 	}
 
+	@Transactional
+	public void expireReservation(UUID reservationId) {
+		StockReservation reservation = reservationRepository.findByIdForUpdate(reservationId)
+				.orElseThrow(() -> new ResourceNotFoundException("Stock reservation not found"));
+		if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+			return;
+		}
+		int updated = inventoryRepository.releaseReserved(
+				reservation.getVariant().getId(),
+				reservation.getQuantity(),
+				Instant.now()
+		);
+		if (updated == 0) {
+			throw new BusinessRuleException("INVENTORY_RELEASE_FAILED", "Could not release expired reservation stock");
+		}
+		reservation.setStatus(ReservationStatus.EXPIRED);
+		reservationRepository.save(reservation);
+		recordMovement(reservation.getVariant(), MovementType.RELEASE, reservation.getQuantity(),
+				"expired:" + reservation.getReference(), null);
+	}
+
+	@Transactional(readOnly = true)
+	public boolean hasExpiredReservation(List<UUID> reservationIds, Instant now) {
+		if (reservationIds.isEmpty()) {
+			return false;
+		}
+		return reservationRepository.findAllById(reservationIds).stream()
+				.anyMatch(r -> r.getStatus() == ReservationStatus.ACTIVE && !r.getExpiresAt().isAfter(now));
+	}
+
 	private void recordMovement(ProductVariant variant, MovementType type, int change, String reference, User actor) {
 		InventoryMovement movement = new InventoryMovement();
 		movement.setVariant(variant);

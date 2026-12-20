@@ -39,3 +39,7 @@ app:
     allowed-hosts: ${STORAGE_ALLOWED_HOSTS:s3.amazonaws.com,res.cloudinary.com}
   checkout:
     delivery-charge: ${CHECKOUT_DELIVERY_CHARGE:50.00}
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}

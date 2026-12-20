@@ -346,6 +346,47 @@ public class OrderService {
 		}
 	}
 
+	@Transactional
+	public void cancelExpiredOrder(UUID orderId) {
+		Order order = orderRepository.findByIdForUpdate(orderId).orElse(null);
+		if (order == null || order.getStatus() != OrderStatus.PENDING_PAYMENT) {
+			return;
+		}
+		List<SellerOrder> sellerOrders = sellerOrderRepository.findWithSellerByOrderId(order.getId());
+		List<UUID> sellerOrderIds = sellerOrders.stream().map(SellerOrder::getId).toList();
+		List<UUID> reservationIds = sellerOrderIds.isEmpty()
+				? List.of()
+				: orderItemRepository.findBySellerOrderIdInOrderByCreatedAtAsc(sellerOrderIds).stream()
+						.map(OrderItem::getReservationId)
+						.filter(id -> id != null)
+						.toList();
+
+		for (SellerOrder so : sellerOrders) {
+			so.setStatus(SellerOrderStatus.CANCELLED);
+			sellerOrderRepository.save(so);
+		}
+		order.setStatus(OrderStatus.CANCELLED);
+		orderRepository.save(order);
+		recordHistory(order, OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELLED, "Reservation expired", null);
+
+		for (UUID reservationId : reservationIds) {
+			inventoryService.expireReservation(reservationId);
+		}
+	}
+
+	@Transactional(readOnly = true)
+	public List<UUID> getOrderReservationIds(UUID orderId) {
+		List<SellerOrder> sellerOrders = sellerOrderRepository.findWithSellerByOrderId(orderId);
+		List<UUID> sellerOrderIds = sellerOrders.stream().map(SellerOrder::getId).toList();
+		if (sellerOrderIds.isEmpty()) {
+			return List.of();
+		}
+		return orderItemRepository.findBySellerOrderIdInOrderByCreatedAtAsc(sellerOrderIds).stream()
+				.map(OrderItem::getReservationId)
+				.filter(id -> id != null)
+				.toList();
+	}
+
 	private OrderResponse buildOrderResponse(Order order) {
 		List<SellerOrder> sellerOrders = sellerOrderRepository.findWithSellerByOrderId(order.getId());
 		List<UUID> soIds = sellerOrders.stream().map(SellerOrder::getId).toList();
